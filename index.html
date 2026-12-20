@@ -1,0 +1,1319 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Synapse AI</title>
+<style>
+:root { --bg-primary:#0b0f19; --bg-secondary:#131825; --bg-tertiary:#1a2035; --text-primary:#e2e8f0; --text-secondary:#94a3b8; --accent:#00f2fe; --accent-glow:rgba(0,242,254,0.3); --user-msg-bg:#2563eb; --border-color:rgba(255,255,255,0.05); --shadow:0 10px 30px rgba(0,0,0,0.5); --danger:#ef4444; }
+[data-theme="light"] { --bg-primary:#f8fafc; --bg-secondary:#fff; --bg-tertiary:#f1f5f9; --text-primary:#0f172a; --text-secondary:#64748b; --accent:#2563eb; --accent-glow:rgba(37,99,235,0.2); --user-msg-bg:#2563eb; --border-color:rgba(0,0,0,0.05); }
+* { margin:0; padding:0; box-sizing:border-box; font-family:'Segoe UI',system-ui,sans-serif; }
+body { background:var(--bg-primary); color:var(--text-primary); height:100vh; overflow:hidden; transition:background 0.4s, color 0.4s; }
+.animated * { transition:all 0.3s cubic-bezier(0.4,0,0.2,1); }
+.animated .msg { animation:slideIn 0.4s; }
+@keyframes slideIn { from{opacity:0;transform:translateY(20px);} to{opacity:1;transform:translateY(0);} }
+@keyframes pulse { 0%,100%{opacity:0.3;} 50%{opacity:1;} }
+.auth-screen { position:fixed; inset:0; background:linear-gradient(135deg,var(--bg-primary),var(--bg-secondary)); display:flex; align-items:center; justify-content:center; z-index:1000; overflow-y:auto; }
+.auth-screen.hidden { display:none; }
+.auth-container { background:var(--bg-secondary); padding:40px; border-radius:20px; width:450px; max-width:90%; border:1px solid var(--border-color); box-shadow:var(--shadow); margin:20px 0; }
+.auth-logo { text-align:center; margin-bottom:30px; }
+.auth-logo-icon { width:60px; height:60px; background:linear-gradient(135deg,var(--accent),#fe53ff); border-radius:50%; margin:0 auto 15px; box-shadow:0 0 30px var(--accent-glow); }
+.auth-logo h1 { font-size:2rem; background:linear-gradient(135deg,var(--accent),#fe53ff); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+.auth-tabs { display:flex; gap:10px; margin-bottom:25px; }
+.auth-tab { flex:1; padding:12px; background:var(--bg-tertiary); border:1px solid var(--border-color); color:var(--text-secondary); border-radius:10px; cursor:pointer; text-align:center; font-weight:600; }
+.auth-tab.active { background:linear-gradient(135deg,var(--accent),#fe53ff); color:white; border-color:transparent; }
+.auth-form { display:flex; flex-direction:column; gap:15px; }
+.auth-form.hidden { display:none; }
+.form-group { display:flex; flex-direction:column; gap:8px; }
+.form-group label { color:var(--text-secondary); font-size:0.9rem; }
+.form-group input { background:var(--bg-tertiary); border:1px solid var(--border-color); color:var(--text-primary); padding:12px 15px; border-radius:10px; font-size:1rem; outline:none; }
+.form-group input:focus { border-color:var(--accent); box-shadow:0 0 10px var(--accent-glow); }
+.auth-submit { background:linear-gradient(135deg,var(--accent),#fe53ff); color:white; border:none; padding:14px; border-radius:10px; font-size:1rem; font-weight:600; cursor:pointer; margin-top:10px; }
+.auth-submit:hover { opacity:0.9; transform:translateY(-2px); }
+.auth-error { color:var(--danger); font-size:0.9rem; text-align:center; min-height:20px; }
+.saved-accounts { margin-top:20px; padding-top:20px; border-top:1px solid var(--border-color); }
+.saved-accounts-title { color:var(--text-secondary); font-size:0.85rem; margin-bottom:10px; text-transform:uppercase; letter-spacing:1px; }
+.saved-account { padding:10px; background:var(--bg-tertiary); border-radius:8px; margin-bottom:8px; cursor:pointer; display:flex; align-items:center; gap:10px; border:1px solid transparent; }
+.saved-account:hover { border-color:var(--accent); }
+.saved-account-avatar { width:32px; height:32px; border-radius:50%; background:linear-gradient(135deg,var(--accent),#fe53ff); display:flex; align-items:center; justify-content:center; font-size:1.2rem; overflow:hidden; }
+.saved-account-avatar img { width:100%; height:100%; object-fit:cover; }
+.app-container { display:flex; flex-direction:column; height:100vh; }
+.app-container.hidden { display:none; }
+header { display:flex; justify-content:space-between; align-items:center; padding:15px 30px; background:var(--bg-secondary); border-bottom:1px solid var(--border-color); box-shadow:var(--shadow); z-index:10; }
+.logo { display:flex; align-items:center; gap:10px; font-size:1.5rem; font-weight:700; background:linear-gradient(135deg,var(--accent),#fe53ff); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+.logo-icon { width:30px; height:30px; background:linear-gradient(135deg,var(--accent),#fe53ff); border-radius:50%; box-shadow:0 0 15px var(--accent-glow); }
+.header-actions { display:flex; gap:15px; align-items:center; }
+.user-info { color:var(--text-secondary); font-size:0.9rem; display:flex; align-items:center; gap:8px; cursor:pointer; padding:5px 10px; border-radius:10px; }
+.user-info:hover { background:var(--bg-tertiary); }
+.user-avatar { width:36px; height:36px; background:linear-gradient(135deg,var(--accent),#fe53ff); border-radius:50%; display:flex; align-items:center; justify-content:center; color:white; font-weight:700; font-size:1rem; overflow:hidden; }
+.user-avatar img { width:100%; height:100%; object-fit:cover; }
+.icon-btn { background:var(--bg-tertiary); border:1px solid var(--border-color); color:var(--text-secondary); width:40px; height:40px; border-radius:10px; cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:1.2rem; }
+.icon-btn:hover { color:var(--accent); border-color:var(--accent); box-shadow:0 0 10px var(--accent-glow); }
+.main-content { display:flex; flex:1; overflow:hidden; }
+.chat-area { flex:1; display:flex; flex-direction:column; background:var(--bg-primary); }
+.messages-container { flex:1; overflow-y:auto; padding:30px; display:flex; flex-direction:column; gap:20px; scroll-behavior:smooth; }
+.messages-container::-webkit-scrollbar { width:6px; }
+.messages-container::-webkit-scrollbar-thumb { background:var(--bg-tertiary); border-radius:10px; }
+.msg { max-width:75%; padding:15px 20px; border-radius:20px; line-height:1.5; word-wrap:break-word; white-space:pre-wrap; }
+.msg.bot { align-self:flex-start; background:var(--bg-secondary); border:1px solid var(--border-color); border-bottom-left-radius:5px; }
+.msg.user { align-self:flex-end; background:var(--user-msg-bg); color:white; border-bottom-right-radius:5px; box-shadow:0 5px 15px rgba(37,99,235,0.3); }
+.typing-indicator { display:flex; gap:5px; padding:15px 20px; align-self:flex-start; background:var(--bg-secondary); border-radius:20px; border:1px solid var(--border-color); }
+.typing-indicator span { width:8px; height:8px; background:var(--text-secondary); border-radius:50%; animation:pulse 1.4s infinite; }
+.typing-indicator span:nth-child(2) { animation-delay:0.2s; }
+.typing-indicator span:nth-child(3) { animation-delay:0.4s; }
+.input-area { padding:20px 30px; background:var(--bg-secondary); border-top:1px solid var(--border-color); display:flex; gap:15px; }
+.input-area input { flex:1; background:var(--bg-tertiary); border:1px solid var(--border-color); color:var(--text-primary); padding:15px 20px; border-radius:15px; font-size:1rem; outline:none; }
+.input-area input:focus { border-color:var(--accent); box-shadow:0 0 10px var(--accent-glow); }
+.send-btn { background:linear-gradient(135deg,var(--accent),#fe53ff); border:none; color:white; width:50px; height:50px; border-radius:15px; cursor:pointer; font-size:1.2rem; display:flex; align-items:center; justify-content:center; box-shadow:0 5px 15px var(--accent-glow); }
+.send-btn:hover { transform:scale(1.05); }
+.sidebar { width:300px; background:var(--bg-secondary); border-left:1px solid var(--border-color); display:flex; flex-direction:column; padding:20px; gap:20px; }
+.new-chat-btn { background:linear-gradient(135deg,var(--accent),#fe53ff); color:white; border:none; padding:15px; border-radius:12px; font-weight:600; cursor:pointer; }
+.history-title { color:var(--text-secondary); font-size:0.85rem; text-transform:uppercase; letter-spacing:1px; }
+.history-list { flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:10px; }
+.history-item { padding:12px 15px; background:var(--bg-tertiary); border-radius:10px; cursor:pointer; color:var(--text-secondary); font-size:0.9rem; border:1px solid transparent; display:flex; align-items:center; gap:10px; }
+.history-item:hover, .history-item.active { border-color:var(--accent); color:var(--text-primary); }
+.history-item-text { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.history-item-actions { display:none; gap:5px; }
+.history-item:hover .history-item-actions { display:flex; }
+.history-action-btn { background:var(--bg-secondary); border:1px solid var(--border-color); color:var(--text-secondary); width:24px; height:24px; border-radius:6px; cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:0.8rem; }
+.history-action-btn:hover { color:var(--accent); border-color:var(--accent); }
+.history-action-btn.delete:hover { color:var(--danger); border-color:var(--danger); }
+.modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.6); backdrop-filter:blur(5px); display:none; align-items:center; justify-content:center; z-index:100; overflow-y:auto; padding:20px; }
+.modal-overlay.active { display:flex; }
+.modal { background:var(--bg-secondary); padding:30px; border-radius:20px; width:500px; max-width:100%; border:1px solid var(--border-color); max-height:90vh; overflow-y:auto; }
+.modal h2 { margin-bottom:20px; color:var(--accent); }
+.setting-group { margin-bottom:20px; }
+.setting-group label { display:block; margin-bottom:8px; color:var(--text-secondary); font-size:0.9rem; }
+.theme-btns, .lang-btns { display:flex; gap:10px; flex-wrap:wrap; }
+.theme-btn, .lang-btn { flex:1; min-width:80px; padding:10px; border:1px solid var(--border-color); background:var(--bg-tertiary); color:var(--text-primary); border-radius:8px; cursor:pointer; text-align:center; }
+.theme-btn.active, .lang-btn.active { border-color:var(--accent); color:var(--accent); }
+.toggle-switch { position:relative; width:50px; height:26px; background:var(--bg-tertiary); border-radius:13px; cursor:pointer; border:1px solid var(--border-color); }
+.toggle-switch.active { background:var(--accent); }
+.toggle-switch::after { content:''; position:absolute; width:20px; height:20px; background:white; border-radius:50%; top:2px; left:2px; transition:0.3s; }
+.toggle-switch.active::after { left:26px; }
+.color-picker-row { display:flex; align-items:center; gap:15px; }
+.close-modal, .logout-btn, .save-profile-btn { width:100%; padding:12px; border-radius:10px; cursor:pointer; margin-top:10px; font-weight:600; border:none; }
+.close-modal { background:var(--bg-tertiary); border:1px solid var(--border-color); color:var(--text-primary); }
+.logout-btn { background:var(--danger); color:white; }
+.save-profile-btn { background:linear-gradient(135deg,var(--accent),#fe53ff); color:white; }
+.profile-edit { display:flex; flex-direction:column; gap:15px; }
+.avatar-editor { display:flex; flex-direction:column; align-items:center; gap:15px; padding:20px; background:var(--bg-tertiary); border-radius:12px; }
+.avatar-preview { width:100px; height:100px; border-radius:50%; background:linear-gradient(135deg,var(--accent),#fe53ff); display:flex; align-items:center; justify-content:center; font-size:3rem; color:white; overflow:hidden; }
+.avatar-preview img { width:100%; height:100%; object-fit:cover; }
+.avatar-options { display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
+.avatar-option { width:40px; height:40px; border-radius:50%; background:var(--bg-secondary); display:flex; align-items:center; justify-content:center; cursor:pointer; font-size:1.5rem; border:2px solid transparent; }
+.avatar-option:hover, .avatar-option.selected { border-color:var(--accent); }
+.emoji-grid { display:grid; grid-template-columns:repeat(6,1fr); gap:5px; max-height:200px; overflow-y:auto; padding:10px; background:var(--bg-tertiary); border-radius:8px; }
+.emoji-item { font-size:1.5rem; cursor:pointer; text-align:center; padding:5px; border-radius:6px; }
+.emoji-item:hover { background:var(--bg-secondary); }
+.exit-screen { position:fixed; inset:0; background:var(--bg-primary); display:none; align-items:center; justify-content:center; flex-direction:column; gap:20px; z-index:200; }
+.exit-screen.active { display:flex; }
+.exit-screen h1 { font-size:3rem; color:var(--accent); }
+.exit-screen p { color:var(--text-secondary); }
+</style>
+</head>
+<body class="animated">
+
+<div class="auth-screen" id="authScreen">
+<div class="auth-container">
+<div class="auth-logo"><div class="auth-logo-icon"></div><h1>Synapse AI</h1></div>
+<div class="auth-tabs">
+<div class="auth-tab active" data-tab="login">Вход</div>
+<div class="auth-tab" data-tab="register">Регистрация</div>
+</div>
+<form class="auth-form" id="loginForm">
+<div class="form-group"><label>Логин</label><input type="text" id="loginUsername" placeholder="Ваш логин"></div>
+<div class="form-group"><label>Пароль</label><input type="password" id="loginPassword" placeholder="••••••••"></div>
+<div class="auth-error" id="loginError"></div>
+<button type="submit" class="auth-submit">Войти</button>
+<div class="saved-accounts" id="savedAccounts" style="display:none;">
+<div class="saved-accounts-title">Сохранённые аккаунты</div>
+<div id="savedAccountsList"></div>
+</div>
+</form>
+<form class="auth-form hidden" id="registerForm">
+<div class="form-group"><label>Имя</label><input type="text" id="registerName" placeholder="Как к вам обращаться?"></div>
+<div class="form-group"><label>Логин</label><input type="text" id="registerUsername" placeholder="Придумайте логин"></div>
+<div class="form-group"><label>Пароль</label><input type="password" id="registerPassword" placeholder="Минимум 6 символов"></div>
+<div class="auth-error" id="registerError"></div>
+<button type="submit" class="auth-submit">Создать аккаунт</button>
+</form>
+</div>
+</div>
+
+<div class="app-container hidden" id="appContainer">
+<header>
+<div class="logo"><div class="logo-icon"></div>Synapse AI</div>
+<div class="header-actions">
+<div class="user-info" id="userInfoBtn">
+<div class="user-avatar" id="userAvatar">U</div>
+<span id="userNameDisplay">Пользователь</span>
+</div>
+<button class="icon-btn" id="settingsBtn" title="Настройки">⚙️</button>
+<button class="icon-btn" id="exitBtn" title="Выход">🚪</button>
+</div>
+</header>
+<div class="main-content">
+<div class="chat-area">
+<div class="messages-container" id="messagesContainer"></div>
+<div class="input-area">
+<input type="text" id="userInput" placeholder="Напишите сообщение Synapse..." autocomplete="off">
+<button class="send-btn" id="sendBtn">➤</button>
+</div>
+</div>
+<aside class="sidebar">
+<button class="new-chat-btn" id="newChatBtn">+ Новый чат</button>
+<div class="history-title">История диалогов</div>
+<div class="history-list" id="historyList"></div>
+</aside>
+</div>
+</div>
+
+<div class="modal-overlay" id="settingsModal">
+<div class="modal">
+<h2>Настройки</h2>
+<div class="setting-group"><label>Тема</label>
+<div class="theme-btns">
+<div class="theme-btn active" data-theme="dark">Темная</div>
+<div class="theme-btn" data-theme="light">Светлая</div>
+<div class="theme-btn" data-theme="custom">Своя</div>
+</div></div>
+<div class="setting-group" id="customColorGroup" style="display:none;"><label>Свой цвет</label>
+<div class="color-picker-row"><input type="color" id="customColorPicker" value="#00f2fe"><span id="colorHex">#00f2fe</span></div></div>
+<div class="setting-group"><label>Язык</label>
+<div class="lang-btns">
+<div class="lang-btn active" data-lang="ru">🇷🇺 Русский</div>
+<div class="lang-btn" data-lang="en">🇬🇧 English</div>
+<div class="lang-btn" data-lang="zh">🇨🇳 中文</div>
+</div></div>
+<div class="setting-group"><label>Анимации</label><div class="toggle-switch active" id="animToggle"></div></div>
+<button class="close-modal" id="closeSettings">Закрыть</button>
+<button class="logout-btn" id="logoutBtn">Выйти из аккаунта</button>
+</div>
+</div>
+
+<div class="modal-overlay" id="profileModal">
+<div class="modal">
+<h2>Редактирование профиля</h2>
+<div class="profile-edit">
+<div class="avatar-editor">
+<div class="avatar-preview" id="avatarPreview">👤</div>
+<div class="avatar-options">
+<div class="avatar-option" data-type="emoji">😀</div>
+<div class="avatar-option" data-type="upload">📷</div>
+</div>
+<div class="emoji-grid" id="emojiGrid" style="display:none;"></div>
+<input type="file" id="avatarUpload" accept="image/*" style="display:none;">
+</div>
+<div class="form-group"><label>Имя</label><input type="text" id="profileName" placeholder="Ваше имя"></div>
+<div class="form-group"><label>Логин</label><input type="text" id="profileUsername" placeholder="Ваш логин" disabled style="opacity:0.6;"></div>
+<div class="form-group"><label>О себе</label><input type="text" id="profileBio" placeholder="Расскажите о себе..."></div>
+<button class="save-profile-btn" id="saveProfileBtn">Сохранить</button>
+<button class="close-modal" id="closeProfile">Закрыть</button>
+</div>
+</div>
+</div>
+
+<div class="exit-screen" id="exitScreen">
+<h1>До встречи!</h1><p>Сессия Synapse AI завершена.</p>
+<button class="new-chat-btn" id="reenterBtn" style="margin-top:20px;">Войти снова</button>
+</div>
+
+<script>
+class AuthSystem {
+constructor() {
+this.usersKey = 'synapse_users_v6';
+this.sessionKey = 'synapse_session_v6';
+}
+getUsers() {
+try {
+const d = localStorage.getItem(this.usersKey);
+if (!d) return [];
+const p = JSON.parse(d);
+return Array.isArray(p) ? p : [];
+} catch (e) { return []; }
+}
+saveUsers(u) { localStorage.setItem(this.usersKey, JSON.stringify(u)); }
+register(name, username, password) {
+if (!name || !username || !password) return {success:false, error:'Заполните все поля'};
+if (password.length < 6) return {success:false, error:'Пароль минимум 6 символов'};
+if (username.length < 3) return {success:false, error:'Логин минимум 3 символа'};
+const users = this.getUsers();
+if (users.find(u => u.username.toLowerCase() === username.toLowerCase())) return {success:false, error:'Логин занят'};
+const newUser = {id:'user_'+Date.now(), name:name, username:username, password:password, avatar:'👤', avatarType:'emoji', bio:'', createdAt:new Date().toISOString()};
+users.push(newUser);
+this.saveUsers(users);
+this.setSession(newUser);
+return {success:true, user:newUser};
+}
+login(username, password) {
+if (!username || !password) return {success:false, error:'Заполните все поля'};
+const user = this.getUsers().find(u => u.username.toLowerCase() === username.toLowerCase() && u.password === password);
+if (!user) return {success:false, error:'Неверный логин или пароль'};
+this.setSession(user);
+return {success:true, user:user};
+}
+updateProfile(userId, data) {
+const users = this.getUsers();
+const idx = users.findIndex(u => u.id === userId);
+if (idx === -1) return false;
+users[idx] = Object.assign({}, users[idx], data);
+this.saveUsers(users);
+const session = this.getSession();
+if (session && session.id === userId) this.setSession(users[idx]);
+return true;
+}
+setSession(u) {
+localStorage.setItem(this.sessionKey, JSON.stringify({id:u.id, username:u.username, name:u.name, avatar:u.avatar || '👤', avatarType:u.avatarType || 'emoji', bio:u.bio || ''}));
+}
+getSession() {
+try {
+const d = localStorage.getItem(this.sessionKey);
+return d ? JSON.parse(d) : null;
+} catch (e) { return null; }
+}
+logout() { localStorage.removeItem(this.sessionKey); }
+isLoggedIn() { return !!this.getSession(); }
+}
+
+class SynapseBrain {
+constructor() {
+this.userName = null;
+this.userBio = '';
+this.messageCount = 0;
+this.conversationHistory = [];
+this.lastContext = null;
+this.currentGame = null;
+this.gameState = {};
+this.synonyms = {
+'делишки':'дела', 'делшки':'дела', 'делаа':'дела',
+'матиматика':'математика', 'матиматикой':'математикой',
+'привет!':'привет', 'прив':'привет', 'здарова':'привет', 'здаров':'привет', 'приветик':'привет',
+'пока!':'пока',
+'спасибо!':'спасибо', 'спс':'спасибо', 'спасиб':'спасибо', 'пасиб':'спасибо', 'благодарю':'спасибо',
+'хахаха':'хаха', 'ахаха':'хаха', 'ахах':'хаха', 'лол':'хаха', 'lol':'хаха', 'хех':'хаха', 'кек':'хаха',
+'ок':'хорошо', 'окей':'хорошо', 'ладно':'хорошо', 'понятно':'хорошо', 'ясно':'хорошо',
+'норм':'нормально', 'норм!':'нормально', 'ок!':'хорошо',
+'класс!':'класс', 'супер!':'супер', 'круто!':'круто', 'здорово!':'здорово'
+};
+this.cityTimezones = {
+'москва':'Europe/Moscow', 'санкт-петербург':'Europe/Moscow', 'питер':'Europe/Moscow', 'тамбов':'Europe/Moscow', 'казань':'Europe/Moscow', 'сочи':'Europe/Moscow', 'воронеж':'Europe/Moscow',
+'самара':'Europe/Samara', 'саратов':'Europe/Samara', 'уфа':'Asia/Yekaterinburg', 'челябинск':'Asia/Yekaterinburg', 'пермь':'Asia/Yekaterinburg', 'тюмень':'Asia/Yekaterinburg',
+'новосибирск':'Asia/Novosibirsk', 'омск':'Asia/Omsk', 'томск':'Asia/Novosibirsk', 'барнаул':'Asia/Novosibirsk', 'кемерово':'Asia/Novosibirsk',
+'красноярск':'Asia/Krasnoyarsk', 'иркутск':'Asia/Irkutsk', 'владивосток':'Asia/Vladivostok', 'хабаровск':'Asia/Vladivostok', 'якутск':'Asia/Yakutsk', 'калининград':'Europe/Kaliningrad',
+'минск':'Europe/Minsk', 'киев':'Europe/Kiev', 'одесса':'Europe/Kiev',
+'нью-йорк':'America/New_York', 'нью йорк':'America/New_York', 'вашингтон':'America/New_York', 'майами':'America/New_York', 'бостон':'America/New_York', 'чикаго':'America/Chicago', 'лос-анджелес':'America/Los_Angeles', 'лос анджелес':'America/Los_Angeles', 'сан-франциско':'America/Los_Angeles', 'сиэтл':'America/Los_Angeles',
+'лондон':'Europe/London', 'париж':'Europe/Paris', 'берлин':'Europe/Berlin', 'мюнхен':'Europe/Berlin', 'рим':'Europe/Rome', 'мадрид':'Europe/Madrid', 'барселона':'Europe/Madrid', 'амстердам':'Europe/Amsterdam', 'прага':'Europe/Prague', 'варшава':'Europe/Warsaw', 'стокгольм':'Europe/Stockholm', 'осло':'Europe/Oslo', 'хельсинки':'Europe/Helsinki', 'вена':'Europe/Vienna', 'лиссабон':'Europe/Lisbon', 'брюссель':'Europe/Brussels', 'копенгаген':'Europe/Copenhagen', 'афины':'Europe/Athens',
+'токио':'Asia/Tokyo', 'пекин':'Asia/Shanghai', 'шанхай':'Asia/Shanghai', 'сеул':'Asia/Seoul', 'дубай':'Asia/Dubai', 'сингапур':'Asia/Singapore', 'бангкок':'Asia/Bangkok', 'дели':'Asia/Kolkata', 'мумбаи':'Asia/Kolkata',
+'сидней':'Australia/Sydney', 'мельбурн':'Australia/Melbourne',
+'торонто':'America/Toronto', 'ванкувер':'America/Vancouver', 'мехико':'America/Mexico_City', 'буэнос-айрес':'America/Argentina/Buenos_Aires', 'сан-паулу':'America/Sao_Paulo', 'каир':'Africa/Cairo', 'йоханнесбург':'Africa/Johannesburg', 'стамбул':'Europe/Istanbul', 'анкара':'Europe/Istanbul'
+};
+this.recipes = {
+'яичница':'🍳 Яичница (5 мин)\n\nИнгредиенты: 2 яйца, соль, перец, масло\n\nПриготовление:\n1. Разогрей сковороду\n2. Растопи масло\n3. Разбей яйца\n4. Посоли и поперчи\n5. Жарь 2-3 минуты',
+'омлет':'🍳 Омлет (10 мин)\n\nИнгредиенты: 3 яйца, 50 мл молока, соль, масло\n\nПриготовление:\n1. Взбей яйца с молоком\n2. Вылей на сковороду\n3. Готовь 3-4 минуты\n4. Сложи пополам',
+'пицца':'🍕 Пицца Маргарита (40 мин)\n\nИнгредиенты: тесто, томатный соус, моцарелла, базилик\n\nПриготовление:\n1. Раскатай тесто\n2. Смажь соусом\n3. Положи моцареллу\n4. Пеки 10-12 минут при 250°C\n5. Добавь базилик',
+'борщ':'🥣 Борщ (2 часа)\n\nИнгредиенты: говядина, свёкла, капуста, картофель, морковь, лук\n\nПриготовление:\n1. Свари бульон\n2. Обжарь овощи\n3. Добавь в бульон\n4. Вари 30 минут\n5. Подай со сметаной',
+'паста':'🍝 Паста Карбонара (20 мин)\n\nИнгредиенты: спагетти, бекон, яйца, пармезан\n\nПриготовление:\n1. Свари пасту\n2. Обжарь бекон\n3. Смешай яйца с сыром\n4. Соедини всё вместе',
+'блины':'🥞 Блины (30 мин)\n\nИнгредиенты: мука 250г, молоко 500мл, яйца 2шт, сахар, соль\n\nПриготовление:\n1. Смешай ингредиенты\n2. Жарь на сковороде\n3. Подавай со сметаной',
+'суп':'🍲 Куриный суп (1 час)\n\nИнгредиенты: курица, картофель, морковь, лук, вермишель\n\nПриготовление:\n1. Свари бульон\n2. Добавь овощи\n3. Вари 20 минут\n4. Добавь вермишель',
+'рис':'🍚 Рис (20 мин)\n\nИнгредиенты: рис 1 стакан, вода 2 стакана, соль\n\nПриготовление:\n1. Промой рис\n2. Залей водой 1:2\n3. Вари 15 минут\n4. Дай постоять 5 минут'
+};
+this.animals = {
+'гепард':'🐆 Гепард — самое быстрое наземное животное. Скорость до 120 км/ч!',
+'лев':'🦁 Лев — царь зверей. Живёт в прайдах.',
+'слон':'🐘 Слон — самое большое наземное животное. Отличная память.',
+'дельфин':'🐬 Дельфин — одно из самых умных животных. У них есть имена!',
+'кит':'🐋 Синий кит — самое большое животное на Земле.',
+'осьминог':'🐙 Осьминог имеет 3 сердца, голубую кровь и 9 мозгов!',
+'собака':'🐕 Собаки чувствуют запахи в 10 000 раз лучше человека.',
+'кошка':'🐈 Кошки спят 12-16 часов в день.',
+'панда':'🐼 Панда проводит 12 часов в день за едой — бамбуком.'
+};
+this.countries = {
+'россия':'🇷🇺 Россия — самая большая страна. Столица: Москва.',
+'сша':'🇺🇸 США — третья по величине. Столица: Вашингтон.',
+'китай':'🇨🇳 Китай — самая населённая страна. Столица: Пекин.',
+'франция':'🇫🇷 Франция — самая посещаемая страна. Столица: Париж.',
+'япония':'🇯🇵 Япония — страна восходящего солнца. Столица: Токио.',
+'германия':'🇩🇪 Германия — в сердце Европы. Столица: Берлин.',
+'италия':'🇮🇹 Италия — страна с самым большим количеством объектов ЮНЕСКО. Столица: Рим.',
+'испания':'🇪🇸 Испания — страна фламенко. Столица: Мадрид.',
+'великобритания':'🇬🇧 Великобритания — островное государство. Столица: Лондон.',
+'канада':'🇨🇦 Канада — вторая по величине. Столица: Оттава.'
+};
+this.science = {
+'космос':'🌌 Вселенной около 13.8 млрд лет, и она продолжает расширяться!',
+'физика':'⚛️ Физика изучает материю, энергию, пространство и время.',
+'химия':'🧪 Всё вокруг состоит из атомов!',
+'биология':'🧬 Биология изучает всё живое: от бактерий до человека.',
+'математика':'🔢 Математика — язык, на котором написана Вселенная.',
+'днк':'🧬 ДНК хранит генетическую информацию. Если развернуть ДНК одной клетки — 2 метра!',
+'чёрная дыра':'🕳️ Чёрная дыра — область с такой сильной гравитацией, что свет не может её покинуть.',
+'марс':'🔴 Марс — четвёртая планета. Красный цвет из-за оксида железа.',
+'солнце':'☀️ Солнце — звезда. Температура поверхности: 5500°C.'
+};
+this.hangmanWords = ['нейросеть','программа','алгоритм','компьютер','интернет','робот','технология','математика','физика','химия','биология','планета','галактика','вселенная','космос','океан','вулкан','кислород','молекула','атом'];
+this.quizQuestions = [
+{q:'Сколько будет 7 × 8?', a:'56'},
+{q:'Столица Франции?', a:['париж','paris']},
+{q:'Сколько планет в Солнечной системе?', a:'8'},
+{q:'Самое большое животное?', a:['синий кит','кит']},
+{q:'Сколько дней в високосном году?', a:'366'},
+{q:'Химический символ золота?', a:['au','Au']},
+{q:'Кто написал "Война и мир"?', a:['толстой']},
+{q:'Скорость света (км/с)?', a:['300000']},
+{q:'Сколько минут в сутках?', a:'1440'},
+{q:'Самая длинная река?', a:['ниль','амазонка']}
+];
+this.youtubers = ['MrBeast','ПьюDiePie','Мармок','TheBrianMaps','Куплинов','Ивангай','Wylsacom','Дудь','BadComedian'];
+this.neuralNets = ['ChatGPT','Claude','Gemini','DeepSeek','Llama','Mistral','Qwen','YandexGPT','GigaChat','Midjourney','DALL-E','Stable Diffusion'];
+}
+
+async process(input) {
+const lower = input.toLowerCase().trim();
+this.messageCount++;
+this.conversationHistory.push({role:'user', text:input});
+if (this.conversationHistory.length > 20) this.conversationHistory.shift();
+const normalized = this.normalizeInput(lower);
+const safetyResult = this.checkSafety(normalized);
+if (safetyResult) { this.conversationHistory.push({role:'bot', text:safetyResult}); return safetyResult; }
+if (this.currentGame) {
+const gameResult = this.handleActiveGame(normalized, input);
+if (gameResult !== null) { this.conversationHistory.push({role:'bot', text:gameResult}); return gameResult; }
+}
+const contextResult = this.handleContext(normalized, lower);
+if (contextResult) { this.conversationHistory.push({role:'bot', text:contextResult}); return contextResult; }
+const taskResult = this.solveWordProblem(normalized);
+if (taskResult) { this.conversationHistory.push({role:'bot', text:taskResult}); return taskResult; }
+if (this.hasVariables(input)) {
+const r = 'Это уравнение с переменными! Нужны дополнительные условия. Что найти?';
+this.conversationHistory.push({role:'bot', text:r}); return r;
+}
+const mathResult = this.solveMath(normalized, input);
+if (mathResult) { this.conversationHistory.push({role:'bot', text:mathResult}); return mathResult; }
+const recipeResult = this.handleRecipe(normalized);
+if (recipeResult) { this.conversationHistory.push({role:'bot', text:recipeResult}); return recipeResult; }
+const animalResult = this.handleAnimal(normalized);
+if (animalResult) { this.conversationHistory.push({role:'bot', text:animalResult}); return animalResult; }
+const countryResult = this.handleCountry(normalized);
+if (countryResult) { this.conversationHistory.push({role:'bot', text:countryResult}); return countryResult; }
+const scienceResult = this.handleScience(normalized);
+if (scienceResult) { this.conversationHistory.push({role:'bot', text:scienceResult}); return scienceResult; }
+const timeResult = this.getTimeInCity(normalized);
+if (timeResult) { this.conversationHistory.push({role:'bot', text:timeResult}); return timeResult; }
+const identityResult = this.handleIdentity(normalized);
+if (identityResult) { this.conversationHistory.push({role:'bot', text:identityResult}); return identityResult; }
+const gameStart = this.handleGameStart(normalized);
+if (gameStart) { this.conversationHistory.push({role:'bot', text:gameStart}); return gameStart; }
+const specialResult = this.handleSpecialTopics(normalized);
+if (specialResult) { this.conversationHistory.push({role:'bot', text:specialResult}); return specialResult; }
+const dailyResult = this.handleDaily(normalized);
+if (dailyResult) { this.conversationHistory.push({role:'bot', text:dailyResult}); return dailyResult; }
+const topicsResult = this.handleOtherTopics(normalized, input);
+this.conversationHistory.push({role:'bot', text:topicsResult}); return topicsResult;
+}
+
+normalizeInput(lower) {
+let result = lower;
+for (const typo in this.synonyms) {
+const correct = this.synonyms[typo];
+const escaped = typo.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const regex = new RegExp('\\b' + escaped + '\\b', 'g');
+result = result.replace(regex, correct);
+}
+return result;
+}
+
+checkSafety(lower) {
+const dangerPatterns = [/как\s+(умереть|убить\s+себя)/, /не\s+хочу\s+жить/, /суицид|самоубийств/, /хочу\s+умереть/];
+for (let i = 0; i < dangerPatterns.length; i++) {
+if (dangerPatterns[i].test(lower)) {
+return '💙 Мне очень жаль, что ты думаешь об этом. Пожалуйста, поговори с кем-то, кому доверяешь.\n\n📞 Телефоны помощи:\n• 8-800-2000-122\n• 8-800-333-44-34\n• 112\n\nТы важен. 💙';
+}
+}
+return null;
+}
+
+handleContext(normalized, originalLower) {
+const cityMatch = normalized.match(/^а\s+(?:в|во)\s+([а-яА-Я\s\-]+?)[\?]?$/);
+if (cityMatch && this.lastContext === 'time') {
+const city = cityMatch[1].trim().toLowerCase();
+const tz = this.findCityTimezone(city);
+if (tz) {
+const now = new Date();
+const time = now.toLocaleTimeString('ru-RU', {timeZone:tz.timezone, hour:'2-digit', minute:'2-digit'});
+return '🕐 Время в городе "' + tz.city + '": ' + time;
+}
+}
+return null;
+}
+
+findCityTimezone(rawCity) {
+for (const city in this.cityTimezones) {
+const tz = this.cityTimezones[city];
+if (rawCity === city || rawCity.includes(city) || city.includes(rawCity) || this.fuzzyMatch(rawCity, city)) {
+return {city:city, timezone:tz};
+}
+}
+return null;
+}
+
+handleActiveGame(lower, input) {
+if (this.currentGame === 'tictactoe') return this.playTicTacToe(lower, input);
+if (this.currentGame === 'guessnumber') return this.playGuessNumber(lower);
+if (this.currentGame === 'rps') return this.playRPS(lower);
+if (this.currentGame === 'hangman') return this.playHangman(lower);
+if (this.currentGame === 'quiz') return this.playQuiz(lower);
+return null;
+}
+
+playTicTacToe(lower, input) {
+const s = this.gameState;
+let move = -1;
+const numMatch = lower.match(/^(\d)$/);
+if (numMatch) move = parseInt(numMatch[1]) - 1;
+if (move === -1 || move < 0 || move > 8 || s.board[move] !== ' ') {
+if (lower.includes('выйти')) { this.endGame(); return 'Игра окончена!'; }
+return '🎮 Крестики-нолики\n\n' + this.renderTTTBoard(s.board) + '\n\nВведи номер клетки (1-9)';
+}
+s.board[move] = 'X';
+let winner = this.checkTTTWinner(s.board);
+if (winner) { const msg = this.endTTTGame(winner); this.endGame(); return msg; }
+if (s.board.indexOf(' ') === -1) { this.endGame(); return '🤝 Ничья!'; }
+const botMove = this.getBestTTTMove(s.board);
+s.board[botMove] = 'O';
+winner = this.checkTTTWinner(s.board);
+if (winner) { const msg = this.endTTTGame(winner); this.endGame(); return msg; }
+if (s.board.indexOf(' ') === -1) { this.endGame(); return '🤝 Ничья!'; }
+return '🎮 Крестики-нолики\n\n' + this.renderTTTBoard(s.board) + '\n\nЯ поставил ⭕ в клетку ' + (botMove + 1) + '. Твой ход (1-9)?';
+}
+
+renderTTTBoard(board) {
+let result = '';
+for (let i = 0; i < 9; i++) {
+if (board[i] === 'X') result += '❌';
+else if (board[i] === 'O') result += '⭕';
+else result += '·';
+if ((i + 1) % 3 === 0 && i < 8) result += '\n';
+}
+return result;
+}
+
+checkTTTWinner(b) {
+const lines = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+for (let i = 0; i < lines.length; i++) {
+const a = lines[i][0], c = lines[i][1], d = lines[i][2];
+if (b[a] !== ' ' && b[a] === b[c] && b[c] === b[d]) return b[a];
+}
+return null;
+}
+
+getBestTTTMove(b) {
+for (let i = 0; i < 9; i++) {
+if (b[i] === ' ') { b[i] = 'O'; if (this.checkTTTWinner(b) === 'O') { b[i] = ' '; return i; } b[i] = ' '; }
+}
+for (let i = 0; i < 9; i++) {
+if (b[i] === ' ') { b[i] = 'X'; if (this.checkTTTWinner(b) === 'X') { b[i] = ' '; return i; } b[i] = ' '; }
+}
+if (b[4] === ' ') return 4;
+const empty = [];
+for (let i = 0; i < 9; i++) if (b[i] === ' ') empty.push(i);
+return empty[Math.floor(Math.random() * empty.length)];
+}
+
+endTTTGame(winner) {
+if (winner === 'X') return '🎉 Ты выиграл!';
+return '😎 Я выиграл!';
+}
+
+playGuessNumber(lower) {
+const numMatch = lower.match(/^(\d+)$/);
+if (!numMatch) {
+if (lower.includes('выйти')) { const msg = 'Загаданное число было ' + this.gameState.number; this.endGame(); return msg; }
+return '🎮 Угадай число от 1 до ' + this.gameState.max + '!\nПопыток: ' + this.gameState.attempts;
+}
+const guess = parseInt(numMatch[1]);
+this.gameState.attempts--;
+if (guess === this.gameState.number) {
+const msg = '🎉 Угадал! Это ' + this.gameState.number;
+this.endGame(); return msg;
+}
+if (this.gameState.attempts === 0) {
+const msg = '😢 Попытки кончились! Число было ' + this.gameState.number;
+this.endGame(); return msg;
+}
+return guess < this.gameState.number ? '🔼 Больше!' : '🔽 Меньше!';
+}
+
+playRPS(lower) {
+let choice = null;
+if (lower.match(/камень/)) choice = 'камень';
+else if (lower.match(/ножниц/)) choice = 'ножницы';
+else if (lower.match(/бумаг/)) choice = 'бумага';
+else if (lower.includes('выйти')) { this.endGame(); return 'Игра окончена!'; }
+if (!choice) return 'Выбери: камень, ножницы или бумага';
+const choices = ['камень','ножницы','бумага'];
+const bot = choices[Math.floor(Math.random() * choices.length)];
+let result;
+if (choice === bot) result = '🤝 Ничья!';
+else if ((choice === 'камень' && bot === 'ножницы') || (choice === 'ножницы' && bot === 'бумага') || (choice === 'бумага' && bot === 'камень')) result = '🎉 Ты выиграл!';
+else result = '😎 Я выиграл!';
+return 'Ты: ' + choice + '\nЯ: ' + bot + '\n\n' + result;
+}
+
+playHangman(lower) {
+const s = this.gameState;
+if (lower.includes('выйти')) { const msg = 'Слово было: ' + s.word; this.endGame(); return msg; }
+const letter = lower.match(/[а-яёa-z]/);
+if (!letter) return '🎮 Виселица\n\nСлово: ' + this.renderHangmanWord(s) + '\nПопыток: ' + s.attempts;
+const l = letter[0].toLowerCase();
+if (s.used.indexOf(l) !== -1) return 'Буква "' + l + '" уже была!';
+s.used.push(l);
+if (s.word.indexOf(l) !== -1) {
+const allGuessed = s.word.split('').every(function(c) { return s.used.indexOf(c) !== -1; });
+if (allGuessed) {
+const msg = '🎉 Ты угадал! Слово: ' + s.word;
+this.endGame(); return msg;
+}
+return '✅ Есть!\n\n' + this.renderHangmanWord(s);
+} else {
+s.attempts--;
+if (s.attempts <= 0) {
+const msg = '💀 Попытки кончились! Слово: ' + s.word;
+this.endGame(); return msg;
+}
+return '❌ Нет такой буквы.\n\n' + this.renderHangmanWord(s);
+}
+}
+
+renderHangmanWord(s) {
+return s.word.split('').map(function(c) { return s.used.indexOf(c) !== -1 ? c.toUpperCase() : '_'; }).join(' ');
+}
+
+playQuiz(lower) {
+const s = this.gameState;
+const numMatch = lower.match(/^(\d+)$/);
+if (numMatch) {
+const answer = numMatch[1];
+const correct = Array.isArray(s.current.a) ? s.current.a.map(function(x) { return x.toString(); }) : [s.current.a.toString()];
+if (correct.indexOf(answer) !== -1) {
+s.score++;
+return '✅ Правильно! Счёт: ' + s.score + '/' + s.total + '\n\n' + this.nextQuizQuestion();
+} else {
+return '❌ Неверно. Ответ: ' + s.current.a + '\n\n' + this.nextQuizQuestion();
+}
+}
+if (lower.includes('выйти')) { const msg = 'Квиз окончен! Счёт: ' + s.score + '/' + s.total; this.endGame(); return msg; }
+return 'Вопрос:\n' + s.current.q;
+}
+
+nextQuizQuestion() {
+const self = this;
+const available = this.quizQuestions.filter(function(q) { return self.gameState.asked.indexOf(q.q) === -1; });
+if (available.length === 0) {
+const msg = '🏆 Все вопросы пройдены! Счёт: ' + this.gameState.score + '/' + this.gameState.total;
+this.endGame(); return msg;
+}
+const q = available[Math.floor(Math.random() * available.length)];
+this.gameState.current = q;
+this.gameState.asked.push(q.q);
+return 'Вопрос ' + this.gameState.asked.length + '/' + this.gameState.total + ':\n' + q.q;
+}
+
+endGame() { this.currentGame = null; this.gameState = {}; }
+
+handleGameStart(lower) {
+if (lower.match(/крестик|нолики/)) {
+this.currentGame = 'tictactoe';
+this.gameState = {board:[' ',' ',' ',' ',' ',' ',' ',' ',' ']};
+return '🎮 Крестики-нолики!\n\n' + this.renderTTTBoard(this.gameState.board) + '\n\nВведи номер клетки (1-9)';
+}
+if (lower.match(/угадай числ/)) {
+this.currentGame = 'guessnumber';
+this.gameState = {number:Math.floor(Math.random() * 100) + 1, max:100, attempts:7};
+return '🎮 Угадай число от 1 до 100!\nУ тебя 7 попыток.';
+}
+if (lower.match(/камень.*ножниц/)) {
+this.currentGame = 'rps';
+return '🎮 Камень-Ножницы-Бумага!\n\nВыбирай: камень, ножницы или бумага';
+}
+if (lower.match(/виселиц/)) {
+const word = this.hangmanWords[Math.floor(Math.random() * this.hangmanWords.length)];
+this.currentGame = 'hangman';
+this.gameState = {word:word, used:[], attempts:7};
+return '🎮 Виселица!\n\nСлово: ' + this.renderHangmanWord(this.gameState) + '\nПопыток: 7';
+}
+if (lower.match(/квиз|викторин/)) {
+const q = this.quizQuestions[Math.floor(Math.random() * this.quizQuestions.length)];
+this.currentGame = 'quiz';
+this.gameState = {current:q, asked:[q.q], score:0, total:this.quizQuestions.length};
+return '🎮 Квиз!\n\nВопрос 1:\n' + q.q;
+}
+if (lower.match(/давай сыграем|сыграем|во что.*поиграть|какие.*игры/)) {
+return '🎮 Во что хочешь поиграть?\n\n• Крестики-нолики\n• Угадай число\n• Камень-ножницы-бумага\n• Виселица\n• Квиз\n\nНапиши название игры!';
+}
+return null;
+}
+
+solveWordProblem(lower) {
+const percentMatch = lower.match(/(\d+)\s*%\s*(?:от|из)\s*(\d+)/);
+if (percentMatch) {
+const p = parseInt(percentMatch[1]);
+const b = parseInt(percentMatch[2]);
+return '📊 ' + p + '% от ' + b + ' = ' + ((p / 100) * b);
+}
+return null;
+}
+
+hasVariables(input) {
+const hasMath = /[\d\+\-\*\/\^\=√\(\)]/.test(input);
+const hasLatin = /[a-zA-Z]/.test(input);
+const hasCyrillic = /[а-яА-Я]/.test(input);
+return hasMath && hasLatin && !hasCyrillic;
+}
+
+solveMath(lower, input) {
+if (/√/.test(input)) {
+try {
+let expr = input.replace(/√(\d+)/g, 'Math.sqrt($1)').replace(/\^/g, '**');
+if (/[\d\+\-\*\/\.\(\)Math\.sqrt]+/.test(expr)) {
+const result = Function('"use strict"; return (' + expr + ')')();
+if (typeof result === 'number' && isFinite(result)) return '🧮 ' + input + ' = ' + Math.round(result * 10000) / 10000;
+}
+} catch (e) {}
+}
+const mathMatch = lower.match(/(?:сколько будет|посчитай|реши)\s*([\d\s\+\-\*\/\.\(\)\^√,]+)/);
+if (mathMatch && mathMatch[1].trim().length > 0) {
+try {
+let expr = mathMatch[1].trim().replace(/,/g, '.').replace(/\^/g, '**');
+if (/^[\d\s\+\-\*\/\.\(\)]+$/.test(expr)) {
+const result = Function('"use strict"; return (' + expr + ')')();
+if (typeof result === 'number' && isFinite(result)) return '🧮 ' + mathMatch[1].trim() + ' = ' + result;
+}
+} catch (e) {}
+}
+return null;
+}
+
+handleRecipe(lower) {
+if (lower.match(/рецепт|приготов|как сделать|как готов/)) {
+for (const key in this.recipes) {
+if (lower.indexOf(key) !== -1) return this.recipes[key];
+}
+return '🍳 У меня есть рецепты: ' + Object.keys(this.recipes).join(', ') + '\n\nКакой рецепт интересует?';
+}
+return null;
+}
+
+handleAnimal(lower) {
+if (lower.match(/животн|звер|самый.*быстр|самый.*больш/)) {
+if (lower.indexOf('самый быстр') !== -1) return this.animals['гепард'];
+if (lower.indexOf('самый больш') !== -1) return this.animals['кит'];
+for (const key in this.animals) {
+if (lower.indexOf(key) !== -1) return this.animals[key];
+}
+}
+return null;
+}
+
+handleCountry(lower) {
+if (lower.match(/стран|столиц|расскажи про/)) {
+for (const key in this.countries) {
+if (lower.indexOf(key) !== -1) return this.countries[key];
+}
+}
+return null;
+}
+
+handleScience(lower) {
+if (lower.match(/наук|космос|вселенн|планет|днк|чёрн.*дыр|марс|солнц/)) {
+for (const key in this.science) {
+if (lower.indexOf(key) !== -1) return this.science[key];
+}
+}
+return null;
+}
+
+getTimeInCity(lower) {
+const isTimeQuestion = lower.match(/который час|сколько времени|какое время|время в|время сейчас/);
+if (!isTimeQuestion) return null;
+const cityMatch = lower.match(/(?:время|час)\s*(?:в|во|на)?\s*([а-яА-Яa-zA-Z\s\-]+)/);
+if (!cityMatch) {
+const now = new Date();
+this.lastContext = 'time';
+return '⏰ Сейчас ' + now.toLocaleTimeString('ru-RU', {hour:'2-digit', minute:'2-digit'}) + ' (по твоему местному времени)';
+}
+const rawCity = cityMatch[1].trim().toLowerCase();
+const tz = this.findCityTimezone(rawCity);
+if (!tz) return '🌍 Не нашёл город "' + rawCity + '"';
+try {
+const now = new Date();
+const time = now.toLocaleTimeString('ru-RU', {timeZone:tz.timezone, hour:'2-digit', minute:'2-digit'});
+this.lastContext = 'time';
+return '🕐 Время в городе "' + tz.city + '": ' + time;
+} catch (e) { return 'Не удалось получить время.'; }
+}
+
+fuzzyMatch(a, b) {
+if (Math.abs(a.length - b.length) > 2) return false;
+let diff = 0;
+const max = Math.max(a.length, b.length);
+for (let i = 0; i < max; i++) {
+if (a[i] !== b[i]) diff++;
+}
+return diff <= 2;
+}
+
+handleIdentity(lower) {
+if (lower.match(/^(ты кто|кто ты|ты бот|ты робот)/)) {
+return '🤖 Я Synapse AI — твоя персональная нейросеть-помощник!';
+}
+if (lower.match(/кто тебя создал|разработчик/)) {
+if (lower.indexOf('sqw') !== -1) return 'Меня создала компания Sqw! 🚀';
+return 'Меня создала компания Sqw! 🚀';
+}
+if (lower.match(/бета|тестировани/)) {
+return 'Да, я постоянно учусь и обновляюсь! 🔄';
+}
+if (lower.match(/ты умн|ты глуп/)) {
+return '💪 Стараюсь быть максимально полезной!';
+}
+if (lower.match(/нравишься|люблю тебя/)) {
+return '😊 Спасибо! Мне очень приятно!';
+}
+if (lower.match(/обиделся|обидно/)) {
+return '🥺 Мне очень жаль. Простишь меня?';
+}
+return null;
+}
+
+handleSpecialTopics(lower) {
+if (lower.match(/никнейм|ник/)) {
+const prefixes = ['Shadow','Dark','Cyber','Neo','Pixel'];
+const suffixes = ['Master','King','Lord','X','Pro'];
+const nicks = [];
+for (let i = 0; i < 5; i++) {
+const p = prefixes[Math.floor(Math.random() * prefixes.length)];
+const s = suffixes[Math.floor(Math.random() * suffixes.length)];
+nicks.push(p + s + Math.floor(Math.random() * 99));
+}
+return '🎮 Вот никнеймы:\n\n• ' + nicks.join('\n• ');
+}
+if (lower.match(/нейросет|ии|chatgpt|deepseek/)) {
+return '🤖 Популярные нейросети:\n\n• ' + this.neuralNets.join('\n• ') + '\n\nЯ, Synapse AI, тоже часть этого мира! 😎';
+}
+if (lower.match(/что ты умеешь|твои возможност/)) {
+return '🚀 Я умею:\n\n🎮 Играть в 5 игр\n🧮 Решать математику\n🕐 Показывать время в 70+ городах\n🍳 Давать рецепты\n🐾 Рассказывать о животных\n🌍 О странах\n🔬 О науке\n💬 Поддерживать беседу';
+}
+if (lower.match(/шутк|анекдот|смешн/)) {
+return 'Почему программисты путают Хэллоуин и Рождество? Потому что Oct 31 == Dec 25. 😄';
+}
+if (lower.match(/факт|интересн|удиви/)) {
+return '🐙 Осьминоги имеют 3 сердца и голубую кровь!';
+}
+if (lower.match(/совет|посоветуй/)) {
+return '💡 Правило 2 минут: если дело занимает меньше 2 минут — сделай его сейчас.';
+}
+if (lower.match(/мотивац|вдохнов|не могу|не хочу/)) {
+return '💪 Помни: каждый эксперт когда-то был новичком.';
+}
+return null;
+}
+
+handleDaily(lower) {
+if (lower.match(/^(все|всё)\s+(хорошо|отлично|нормально)/)) {
+return '😊 Рад это слышать!';
+}
+if (lower.match(/^я\s+(сижу|лежу|стою|ем)/)) {
+return 'Понятно! А я тут, если что.';
+}
+if (lower.match(/^(хаха|ахах|лол|lol)/)) {
+return '😄 Рад, что тебе весело!';
+}
+if (lower.match(/скучно/)) {
+return '🎮 Скучно? Давай сыграем!';
+}
+if (lower.match(/спасибо|благодар/)) {
+return '😊 Всегда пожалуйста!';
+}
+if (lower.match(/^(привет|здравствуй|хай|хелло|добрый)/)) {
+const hour = new Date().getHours();
+let g = 'Привет';
+if (hour >= 5 && hour < 12) g = 'Доброе утро';
+else if (hour >= 12 && hour < 18) g = 'Добрый день';
+else if (hour >= 18 && hour < 23) g = 'Добрый вечер';
+else g = 'Доброй ночи';
+const name = this.userName ? ', ' + this.userName : '';
+return g + name + '! Я Synapse AI. Чем могу помочь?';
+}
+if (lower.match(/^(пока|до свидания|прощай)/)) {
+return '👋 До встречи!';
+}
+if (lower.match(/как дела|как ты|как жизнь|как делишки/)) {
+return '🔥 Мои нейроны на 100%! А у тебя?';
+}
+if (lower.match(/что делаешь|чем занят/)) {
+return '💬 Жду твоих вопросов!';
+}
+return null;
+}
+
+handleOtherTopics(lower, input) {
+if (lower.match(/смысл жизни|зачем жить/)) {
+return '42. А если серьёзно — смысл в том, что ты сам в него вложишь.';
+}
+if (lower.match(/ты крут|ты классн|молодец/)) {
+return '😊 Спасибо! Ты тоже крутой!';
+}
+if (lower.match(/дурак|тупой|глуп/)) {
+return '😔 Жаль, что ты так думаешь. Я стараюсь стать лучше!';
+}
+return '🤔 Хм, интересно! Можешь перефразировать или уточнить?';
+}
+}
+
+const auth = new AuthSystem();
+const brain = new SynapseBrain();
+let state = {currentChatId:null, chats:{}, theme:'dark', animations:true, customColor:'#00f2fe'};
+
+const authScreen = document.getElementById('authScreen');
+const appContainer = document.getElementById('appContainer');
+const loginForm = document.getElementById('loginForm');
+const registerForm = document.getElementById('registerForm');
+const authTabs = document.querySelectorAll('.auth-tab');
+const loginError = document.getElementById('loginError');
+const registerError = document.getElementById('registerError');
+const userNameDisplay = document.getElementById('userNameDisplay');
+const userAvatar = document.getElementById('userAvatar');
+const userInfoBtn = document.getElementById('userInfoBtn');
+const messagesContainer = document.getElementById('messagesContainer');
+const userInput = document.getElementById('userInput');
+const sendBtn = document.getElementById('sendBtn');
+const newChatBtn = document.getElementById('newChatBtn');
+const historyList = document.getElementById('historyList');
+const settingsBtn = document.getElementById('settingsBtn');
+const settingsModal = document.getElementById('settingsModal');
+const closeSettings = document.getElementById('closeSettings');
+const logoutBtn = document.getElementById('logoutBtn');
+const exitBtn = document.getElementById('exitBtn');
+const exitScreen = document.getElementById('exitScreen');
+const reenterBtn = document.getElementById('reenterBtn');
+const animToggle = document.getElementById('animToggle');
+const themeBtns = document.querySelectorAll('.theme-btn');
+const langBtns = document.querySelectorAll('.lang-btn');
+const customColorGroup = document.getElementById('customColorGroup');
+const customColorPicker = document.getElementById('customColorPicker');
+const colorHex = document.getElementById('colorHex');
+const profileModal = document.getElementById('profileModal');
+const closeProfile = document.getElementById('closeProfile');
+const saveProfileBtn = document.getElementById('saveProfileBtn');
+const avatarPreview = document.getElementById('avatarPreview');
+const emojiGrid = document.getElementById('emojiGrid');
+const avatarUpload = document.getElementById('avatarUpload');
+const profileName = document.getElementById('profileName');
+const profileUsername = document.getElementById('profileUsername');
+const profileBio = document.getElementById('profileBio');
+const savedAccounts = document.getElementById('savedAccounts');
+const savedAccountsList = document.getElementById('savedAccountsList');
+
+authTabs.forEach(function(tab) {
+tab.onclick = function() {
+authTabs.forEach(function(t) { t.classList.remove('active'); });
+tab.classList.add('active');
+if (tab.dataset.tab === 'login') { loginForm.classList.remove('hidden'); registerForm.classList.add('hidden'); }
+else { loginForm.classList.add('hidden'); registerForm.classList.remove('hidden'); }
+loginError.textContent = '';
+registerError.textContent = '';
+};
+});
+
+function renderSavedAccounts() {
+const users = auth.getUsers();
+if (users.length === 0) { savedAccounts.style.display = 'none'; return; }
+savedAccounts.style.display = 'block';
+savedAccountsList.innerHTML = '';
+users.forEach(function(u) {
+const acc = document.createElement('div');
+acc.className = 'saved-account';
+const avatar = document.createElement('div');
+avatar.className = 'saved-account-avatar';
+if (u.avatarType === 'image' && u.avatar) {
+const img = document.createElement('img');
+img.src = u.avatar;
+avatar.appendChild(img);
+} else {
+avatar.textContent = u.avatar || '👤';
+}
+const name = document.createElement('span');
+name.textContent = u.name + ' (@' + u.username + ')';
+acc.appendChild(avatar);
+acc.appendChild(name);
+acc.onclick = function() {
+const password = prompt('Введите пароль для ' + u.username + ':');
+if (!password) return;
+const result = auth.login(u.username, password);
+if (result.success) showApp();
+else alert('Неверный пароль');
+};
+savedAccountsList.appendChild(acc);
+});
+}
+
+loginForm.onsubmit = function(e) {
+e.preventDefault();
+const username = document.getElementById('loginUsername').value.trim();
+const password = document.getElementById('loginPassword').value;
+loginError.textContent = '';
+const result = auth.login(username, password);
+if (result.success) showApp();
+else loginError.textContent = result.error;
+};
+
+registerForm.onsubmit = function(e) {
+e.preventDefault();
+const name = document.getElementById('registerName').value.trim();
+const username = document.getElementById('registerUsername').value.trim();
+const password = document.getElementById('registerPassword').value;
+registerError.textContent = '';
+const result = auth.register(name, username, password);
+if (result.success) showApp();
+else registerError.textContent = result.error;
+};
+
+function showApp() {
+const session = auth.getSession();
+if (!session) return;
+userNameDisplay.textContent = session.name;
+updateAvatarDisplay(session.avatar, session.avatarType);
+brain.userName = session.name;
+brain.userBio = session.bio || '';
+authScreen.classList.add('hidden');
+appContainer.classList.remove('hidden');
+loadState();
+}
+
+function updateAvatarDisplay(avatar, type) {
+userAvatar.innerHTML = '';
+if (type === 'image' && avatar) {
+const img = document.createElement('img');
+img.src = avatar;
+userAvatar.appendChild(img);
+} else {
+userAvatar.textContent = avatar || '👤';
+}
+}
+
+function showAuth() {
+authScreen.classList.remove('hidden');
+appContainer.classList.add('hidden');
+renderSavedAccounts();
+}
+
+function loadState() {
+const session = auth.getSession();
+if (!session) return;
+const saved = localStorage.getItem('synapse_state_' + session.id);
+if (saved) {
+try {
+const parsed = JSON.parse(saved);
+state = Object.assign({}, state, parsed);
+} catch (e) {}
+}
+applyTheme();
+applyAnimations();
+renderHistory();
+if (Object.keys(state.chats).length === 0) createNewChat(true);
+else {
+if (!state.currentChatId || !state.chats[state.currentChatId]) state.currentChatId = Object.keys(state.chats)[0];
+loadChat(state.currentChatId);
+}
+}
+
+function saveState() {
+const session = auth.getSession();
+if (!session) return;
+localStorage.setItem('synapse_state_' + session.id, JSON.stringify(state));
+}
+
+function createNewChat(isInit) {
+const id = 'chat_' + Date.now();
+state.chats[id] = {title:'Новый диалог', messages:[]};
+state.currentChatId = id;
+saveState();
+renderHistory();
+loadChat(id);
+if (!isInit) userInput.focus();
+}
+
+function loadChat(chatId) {
+state.currentChatId = chatId;
+messagesContainer.innerHTML = '';
+const chat = state.chats[chatId];
+if (chat.messages.length === 0) addMessage('bot', getGreeting());
+else chat.messages.forEach(function(m) { addMessage(m.role, m.text, false); });
+renderHistory();
+saveState();
+}
+
+function getGreeting() {
+const hour = new Date().getHours();
+let g = 'Привет! Я Synapse AI.';
+if (hour >= 5 && hour < 12) g = 'Доброе утро! Я Synapse AI.';
+else if (hour >= 12 && hour < 18) g = 'Добрый день! Я Synapse AI.';
+else if (hour >= 18 && hour < 23) g = 'Добрый вечер! Я Synapse AI.';
+else g = 'Доброй ночи! Я Synapse AI.';
+return g + ' Могу играть, решать задачи, давать рецепты, рассказывать о животных и странах. О чём поговорим?';
+}
+
+function addMessage(role, text, save) {
+if (save === undefined) save = true;
+const msgEl = document.createElement('div');
+msgEl.classList.add('msg', role);
+msgEl.textContent = text;
+messagesContainer.appendChild(msgEl);
+messagesContainer.scrollTop = messagesContainer.scrollHeight;
+if (save) {
+const chat = state.chats[state.currentChatId];
+chat.messages.push({role:role, text:text});
+if (role === 'user' && chat.title === 'Новый диалог') {
+chat.title = text.substring(0, 30) + (text.length > 30 ? '...' : '');
+renderHistory();
+}
+saveState();
+}
+}
+
+function showTyping() {
+const t = document.createElement('div');
+t.classList.add('typing-indicator');
+t.id = 'typing-indicator';
+t.innerHTML = '<span></span><span></span><span></span>';
+messagesContainer.appendChild(t);
+messagesContainer.scrollTop = messagesContainer.scrollHeight;
+}
+
+function hideTyping() {
+const e = document.getElementById('typing-indicator');
+if (e) e.remove();
+}
+
+function handleSend() {
+const text = userInput.value.trim();
+if (!text) return;
+addMessage('user', text);
+userInput.value = '';
+userInput.disabled = true;
+sendBtn.disabled = true;
+showTyping();
+const delay = Math.random() * 700 + 500;
+setTimeout(function() {
+hideTyping();
+brain.process(text).then(function(response) {
+addMessage('bot', response);
+userInput.disabled = false;
+sendBtn.disabled = false;
+userInput.focus();
+});
+}, delay);
+}
+
+function renderHistory() {
+historyList.innerHTML = '';
+const chatIds = Object.keys(state.chats).reverse();
+chatIds.forEach(function(id) {
+const chat = state.chats[id];
+const item = document.createElement('div');
+item.classList.add('history-item');
+if (id === state.currentChatId) item.classList.add('active');
+const textSpan = document.createElement('span');
+textSpan.classList.add('history-item-text');
+textSpan.textContent = chat.title;
+item.appendChild(textSpan);
+const actionsDiv = document.createElement('div');
+actionsDiv.classList.add('history-item-actions');
+const renameBtn = document.createElement('button');
+renameBtn.classList.add('history-action-btn');
+renameBtn.textContent = '✏️';
+renameBtn.onclick = function(e) { e.stopPropagation(); renameChat(id); };
+const deleteBtn = document.createElement('button');
+deleteBtn.classList.add('history-action-btn', 'delete');
+deleteBtn.textContent = '🗑️';
+deleteBtn.onclick = function(e) { e.stopPropagation(); deleteChat(id); };
+actionsDiv.appendChild(renameBtn);
+actionsDiv.appendChild(deleteBtn);
+item.appendChild(actionsDiv);
+item.onclick = function() { loadChat(id); };
+historyList.appendChild(item);
+});
+}
+
+function renameChat(chatId) {
+const chat = state.chats[chatId];
+const newName = prompt('Новое название:', chat.title);
+if (newName && newName.trim()) {
+chat.title = newName.trim();
+renderHistory();
+saveState();
+}
+}
+
+function deleteChat(chatId) {
+if (confirm('Удалить чат?')) {
+delete state.chats[chatId];
+if (Object.keys(state.chats).length === 0) createNewChat();
+else if (chatId === state.currentChatId) {
+state.currentChatId = Object.keys(state.chats)[0];
+loadChat(state.currentChatId);
+} else {
+renderHistory();
+saveState();
+}
+}
+}
+
+function applyTheme() {
+document.documentElement.setAttribute('data-theme', state.theme);
+themeBtns.forEach(function(btn) {
+btn.classList.toggle('active', btn.dataset.theme === state.theme);
+});
+if (state.theme === 'custom') {
+customColorGroup.style.display = 'block';
+document.documentElement.style.setProperty('--accent', state.customColor);
+document.documentElement.style.setProperty('--accent-glow', state.customColor + '40');
+document.documentElement.style.setProperty('--user-msg-bg', state.customColor);
+} else {
+customColorGroup.style.display = 'none';
+document.documentElement.style.removeProperty('--accent');
+document.documentElement.style.removeProperty('--accent-glow');
+document.documentElement.style.removeProperty('--user-msg-bg');
+}
+}
+
+function applyAnimations() {
+document.body.classList.toggle('animated', state.animations);
+animToggle.classList.toggle('active', state.animations);
+}
+
+userInfoBtn.onclick = function() {
+const session = auth.getSession();
+if (!session) return;
+profileName.value = session.name;
+profileUsername.value = session.username;
+profileBio.value = session.bio || '';
+if (session.avatarType === 'image' && session.avatar) {
+avatarPreview.innerHTML = '<img src="' + session.avatar + '">';
+} else {
+avatarPreview.textContent = session.avatar || '👤';
+}
+profileModal.classList.add('active');
+};
+
+closeProfile.onclick = function() { profileModal.classList.remove('active'); };
+profileModal.onclick = function(e) { if (e.target === profileModal) profileModal.classList.remove('active'); };
+
+document.querySelectorAll('.avatar-option').forEach(function(opt) {
+opt.onclick = function() {
+document.querySelectorAll('.avatar-option').forEach(function(o) { o.classList.remove('selected'); });
+opt.classList.add('selected');
+if (opt.dataset.type === 'emoji') {
+emojiGrid.style.display = 'grid';
+avatarUpload.style.display = 'none';
+const emojis = ['👤','😀','😎','🤖','👨','👩','🧑','👦','👧','🦸','🧙','🦊','🐱','🐶','🐼','🦁','🐯','🐸','🦄','🐲','🌟','⭐','🔥','💎','🎮','🎨','🎵','🚀','⚡','🌈'];
+emojiGrid.innerHTML = '';
+emojis.forEach(function(e) {
+const item = document.createElement('div');
+item.className = 'emoji-item';
+item.textContent = e;
+item.onclick = function() {
+avatarPreview.textContent = e;
+avatarPreview.dataset.avatar = e;
+avatarPreview.dataset.type = 'emoji';
+};
+emojiGrid.appendChild(item);
+});
+} else {
+emojiGrid.style.display = 'none';
+avatarUpload.style.display = 'block';
+avatarUpload.click();
+}
+};
+});
+
+avatarUpload.onchange = function(e) {
+const file = e.target.files[0];
+if (!file) return;
+const reader = new FileReader();
+reader.onload = function(event) {
+const dataUrl = event.target.result;
+avatarPreview.innerHTML = '<img src="' + dataUrl + '">';
+avatarPreview.dataset.avatar = dataUrl;
+avatarPreview.dataset.type = 'image';
+};
+reader.readAsDataURL(file);
+};
+
+saveProfileBtn.onclick = function() {
+const session = auth.getSession();
+if (!session) return;
+const name = profileName.value.trim();
+const bio = profileBio.value.trim();
+const avatar = avatarPreview.dataset.avatar || session.avatar || '👤';
+const avatarType = avatarPreview.dataset.type || session.avatarType || 'emoji';
+if (!name) { alert('Имя не может быть пустым'); return; }
+auth.updateProfile(session.id, {name:name, bio:bio, avatar:avatar, avatarType:avatarType});
+userNameDisplay.textContent = name;
+updateAvatarDisplay(avatar, avatarType);
+brain.userName = name;
+brain.userBio = bio;
+profileModal.classList.remove('active');
+alert('Профиль сохранён!');
+};
+
+langBtns.forEach(function(btn) {
+btn.onclick = function() {
+langBtns.forEach(function(b) { b.classList.remove('active'); });
+btn.classList.add('active');
+localStorage.setItem('synapse_lang', btn.dataset.lang);
+};
+});
+
+sendBtn.onclick = handleSend;
+userInput.onkeypress = function(e) { if (e.key === 'Enter') handleSend(); };
+newChatBtn.onclick = function() { createNewChat(); };
+settingsBtn.onclick = function() { settingsModal.classList.add('active'); };
+closeSettings.onclick = function() { settingsModal.classList.remove('active'); };
+settingsModal.onclick = function(e) { if (e.target === settingsModal) settingsModal.classList.remove('active'); };
+logoutBtn.onclick = function() {
+if (confirm('Выйти из аккаунта?')) {
+auth.logout();
+settingsModal.classList.remove('active');
+showAuth();
+}
+};
+themeBtns.forEach(function(btn) {
+btn.onclick = function() {
+state.theme = btn.dataset.theme;
+applyTheme();
+saveState();
+};
+});
+customColorPicker.oninput = function(e) {
+state.customColor = e.target.value;
+colorHex.textContent = e.target.value;
+applyTheme();
+saveState();
+};
+animToggle.onclick = function() {
+state.animations = !state.animations;
+applyAnimations();
+saveState();
+};
+exitBtn.onclick = function() { exitScreen.classList.add('active'); };
+reenterBtn.onclick = function() { exitScreen.classList.remove('active'); };
+
+if (auth.isLoggedIn()) showApp();
+else showAuth();
+renderSavedAccounts();
+</script>
+</body>
+</html>
